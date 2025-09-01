@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Сканер штрихкодов</title>
+<style>
+  body { display: flex; flex-direction: column; align-items: center; margin: 0; font-family: sans-serif; }
+  video { width: 100%; max-width: 400px; border: 1px solid #000; }
+  canvas { display: none; }
+  #line { position: absolute; width: 100%; height: 2px; background: red; top: 50%; transform: translateY(-50%); }
+  #scanner { position: relative; display: inline-block; }
+  button { margin-top: 10px; padding: 10px 20px; }
+</style>
+</head>
+<body>
+<h1>Сканер штрихкодов</h1>
+<div id="scanner">
+  <video id="video" autoplay></video>
+  <div id="line"></div>
+</div>
+<button id="scanBtn">Сканировать</button>
+<p>Результат: <span id="result">нет</span></p>
+
+<canvas id="canvas"></canvas>
+
+<script src="https://cdn.jsdelivr.net/npm/jsqr/dist/jsQR.js"></script>
+<script>
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const resultEl = document.getElementById('result');
+const scanBtn = document.getElementById('scanBtn');
+
+// Включаем камеру
+navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+  .then(stream => { video.srcObject = stream; })
+  .catch(err => { alert('Ошибка камеры: ' + err); });
+
+scanBtn.addEventListener('click', () => {
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  
+  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const code = jsQR(imageData.data, imageData.width, imageData.height);
+  
+  if (code) {
+    resultEl.textContent = code.data;
+    // Пикнем (простейший звук)
+    const audioCtx = new AudioContext();
+    const o = audioCtx.createOscillator();
+    o.type = 'square';
+    o.frequency.setValueAtTime(1000, audioCtx.currentTime);
+    o.connect(audioCtx.destination);
+    o.start();
+    o.stop(audioCtx.currentTime + 0.1);
+  } else {
+    resultEl.textContent = 'Не найдено';
+  }
+});
+</script>
+</body>
+</html>
